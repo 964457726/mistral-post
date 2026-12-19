@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mistral Post — Dawn Courier over the Shattered Coast</title>
+<meta name="description" content="A complete offline browser flight game: nine mail, medicine and firefighting sorties over a procedural archipelago, with crosswinds, storms, cargo drops, water scooping, short-strip landings and a pilot career.">
+<style>
+  :root{--ink:#10202e;--paper:#f6ecd7;--amber:#ffb454;--teal:#1d7a78;--red:#d9553f}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#0b1622;color:var(--paper);
+    font-family:Georgia,'Times New Roman',serif;overflow:hidden}
+  #wrap{position:fixed;inset:0}
+  canvas#game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(180deg,rgba(8,20,34,.18),rgba(8,20,34,.68));z-index:5;padding:16px}
+  .hidden{display:none!important}
+  .card{max-width:940px;width:100%;max-height:95vh;overflow:auto;background:rgba(246,236,215,.97);
+    color:var(--ink);border:3px double #8a6b3f;border-radius:10px;padding:24px 32px;
+    box-shadow:0 24px 70px rgba(0,0,0,.55)}
+  .stamp{display:inline-block;border:2px solid var(--red);color:var(--red);border-radius:4px;
+    padding:2px 10px;letter-spacing:.22em;font-size:12px;transform:rotate(-2deg);text-transform:uppercase}
+  h1{font-size:clamp(34px,6vw,60px);line-height:.95;margin:9px 0 4px;font-weight:900}
+  h1 em{color:var(--teal);font-style:italic}
+  .sub{font-size:clamp(15px,2.2vw,19px);font-style:italic;color:#4a3b26;margin:0 0 12px}
+  .cols{display:grid;grid-template-columns:1.35fr 1fr;gap:22px}
+  @media(max-width:760px){.cols{grid-template-columns:1fr}}
+  h2{font-size:14px;letter-spacing:.18em;text-transform:uppercase;border-bottom:1px solid #b49b6d;
+    padding-bottom:5px;margin:15px 0 9px;color:#6b5228}
+  .mission{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;cursor:pointer;
+    background:#fffaf0;border:1px solid #c9b183;border-radius:7px;padding:8px 12px;margin:5px 0;
+    font-family:inherit;font-size:15px;color:var(--ink)}
+  .mission:hover:not(:disabled){border-color:var(--teal);background:#eef7f2}
+  .mission:disabled{opacity:.45;cursor:not-allowed}
+  .mission b{display:block;font-size:16px}
+  .mission small{color:#6d5a39}
+  .stars{color:#c98a12;white-space:nowrap;font-size:17px}
+  kbd{background:#10202e;color:#f6ecd7;border-radius:4px;padding:1px 7px;
+    font-family:ui-monospace,monospace;font-size:13px}
+  .keys{line-height:2;font-size:15px;margin:4px 0}
+  button.act{background:var(--teal);color:#fff;border:0;border-radius:7px;padding:12px 22px;
+    font-family:inherit;font-size:17px;cursor:pointer}
+  button.act:hover{background:#155f5d}
+  button.ghost{background:transparent;color:var(--ink);border:1.5px solid #8a6b3f;border-radius:7px;
+    padding:11px 18px;font-family:inherit;font-size:16px;cursor:pointer}
+  .shop{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .shop button{background:#fffaf0;border:1px solid #c9b183;border-radius:7px;padding:9px;
+    font-family:inherit;font-size:14px;cursor:pointer;color:var(--ink);text-align:left}
+  .shop button:disabled{opacity:.45;cursor:not-allowed}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:15px}
+  #hud{position:absolute;inset:0;pointer-events:none;z-index:3}
+  #objective{position:absolute;top:12px;left:50%;transform:translateX(-50%);text-align:center;
+    background:rgba(10,24,38,.64);border:1px solid rgba(255,180,84,.55);border-radius:9px;
+    padding:7px 20px;max-width:92vw}
+  #objective b{font-size:19px}
+  #objective span{display:block;font-size:14px;color:#ffd9a0}
+  #atc{position:absolute;left:16px;bottom:142px;max-width:400px;background:rgba(10,24,38,.62);
+    border-left:4px solid var(--amber);border-radius:6px;padding:9px 13px;font-size:15px;font-style:italic}
+  #touch{position:absolute;inset:auto 0 0 0;display:none;justify-content:space-between;
+    padding:0 14px 150px;z-index:4;pointer-events:none}
+  #touch button{pointer-events:auto;width:60px;height:60px;border-radius:50%;
+    border:1.5px solid rgba(255,255,255,.6);background:rgba(10,24,38,.5);color:#fff;font-size:23px}
+  @media(pointer:coarse){#touch{display:flex}#atc{display:none}}
+  .scoregrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center;margin:14px 0}
+  .scoregrid div{background:#fffaf0;border:1px solid #c9b183;border-radius:8px;padding:12px}
+  .scoregrid b{font-size:28px;display:block}
+  footer{font-size:13px;color:#6d5a39;margin-top:13px}
+  @media(max-height:820px){.card{padding:16px 26px}h1{font-size:42px}.sub{font-size:16px}
+    .mission{padding:5px 10px;margin:3px 0}.mission b{font-size:15px}h2{margin:10px 0 6px}
+    .keys{line-height:1.75;font-size:14px}.row{margin-top:10px}}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" aria-label="Mistral Post flight game: fly a mail plane over the Shattered Coast"></canvas>
+
+  <div id="hud" class="hidden">
+    <div id="objective"><b id="objTitle">—</b><span id="objDetail">—</span></div>
+    <div id="atc">Tower: Mistral Post, the coast is yours.</div>
+  </div>
+
+  <div id="touch">
+    <div><button data-k="left" aria-label="Bank left">◀</button>
+         <button data-k="right" aria-label="Bank right">▶</button></div>
+    <div><button data-k="up" aria-label="Climb">▲</button>
+         <button data-k="down" aria-label="Descend">▼</button>
+         <button data-k="drop" aria-label="Drop or scoop">●</button></div>
+  </div>
+
+  <section id="menu" class="overlay">
+    <div class="card">
+      <span class="stamp">Air Mail · Est. 1937</span>
+      <h1>Mistral <em>Post</em></h1>
+      <p class="sub">Dawn courier over the Shattered Coast — nine sorties of mail, medicine and
+        lighthouse oil in a canvas-and-spruce bush plane, through crosswind, fog and storm.</p>
+      <div class="cols">
+        <div>
+          <h2>Sorties</h2>
+          <div id="missions"></div>
+        </div>
+        <div>
+          <h2>Hangar refits · <span id="credits">0</span> credits</h2>
+          <div class="shop" id="shop"></div>
+          <h2>Controls</h2>
+          <p class="keys">
+            <kbd>↑</kbd><kbd>↓</kbd> pitch &nbsp; <kbd>←</kbd><kbd>→</kbd> bank<br>
+            <kbd>W</kbd>/<kbd>S</kbd> throttle &nbsp; <kbd>A</kbd>/<kbd>D</kbd> rudder<br>
+            <kbd>Space</kbd> drop crate / dump tank / hold to scoop<br>
+            <kbd>G</kbd> gear &nbsp; <kbd>F</kbd> flaps &nbsp; <kbd>B</kbd> brake<br>
+            <kbd>C</kbd> camera &nbsp; <kbd>P</kbd> pause &nbsp; <kbd>M</kbd> mute<br>
+            Mouse: hold and steer · wheel: throttle
+          </p>
+          <p>Thread the amber gates, parachute crates onto the rafts, skim the lagoon to fill
+             the tank for the fire sorties, and put her down gently on strips shorter than your
+             courage. Fuel, hull and weather are all real: a storm front pushes you sideways
+             and lightning does not care about your schedule.</p>
+        </div>
+      </div>
+      <div class="row">
+        <button class="act" id="flyBtn">Fly next sortie →</button>
+        <button class="ghost" id="resetBtn">Reset career</button>
+        <span id="careerLine"></span>
+      </div>
+      <footer>Plays fully offline from its own files — no downloads, no accounts.
+        Progress is kept in your browser. An original game of the Shattered Coast.</footer>
+    </div>
+  </section>
+
+  <section id="debrief" class="overlay hidden">
+    <div class="card" style="max-width:640px">
+      <span class="stamp" id="dbStamp">Sortie complete</span>
+      <h1 id="dbTitle" style="font-size:38px">—</h1>
+      <p class="sub" id="dbText">—</p>
+      <div class="scoregrid">
+        <div><b id="dbScore">0</b>score</div>
+        <div><b id="dbStars">☆☆☆</b>rating</div>
+        <div><b id="dbCredits">+0</b>credits</div>
+      </div>
+      <p id="dbDetail"></p>
+      <div class="row">
+        <button class="act" id="dbNext">Next sortie →</button>
+        <button class="ghost" id="dbMenu">Back to hangar</button>
+        <button class="ghost" id="dbRetry">Fly it again</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="pause" class="overlay hidden">
+    <div class="card" style="max-width:460px;text-align:center">
+      <h1 style="font-size:38px">Holding pattern</h1>
+      <p class="sub">Paused. The coast will wait; the storm, less so.</p>
+      <div class="row" style="justify-content:center">
+        <button class="act" id="resumeBtn">Resume</button>
+        <button class="ghost" id="pauseMenuBtn">Abandon sortie</button>
+      </div>
+    </div>
+  </section>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
